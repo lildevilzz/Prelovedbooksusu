@@ -1,0 +1,7 @@
+# Local database configuration (do not commit credentials)
+db.local.properties
+
+# Compiled Java / IDE output
+*.class
+out/
+.idea/
