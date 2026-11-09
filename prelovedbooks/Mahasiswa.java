@@ -4,6 +4,9 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Class Mahasiswa — aktor utama aplikasi (Pemilik buku, Pembeli, Peminjam,
@@ -92,6 +95,168 @@ public class Mahasiswa extends User {
                 return "NIM sudah terdaftar pada akun lain.";
             }
             return "Gagal memperbarui NIM: " + e.getMessage();
+        }
+    }
+
+    // ===================== Pencarian (OVERLOADING) =====================
+
+    /** Cari buku tersedia berdasarkan judul, mata kuliah, ATAU nama dosen. */
+    public List<Buku> cariBuku(String keyword) {
+        String sql = "SELECT b.* FROM buku b JOIN user u ON b.pemilik = u.username "
+                + "WHERE b.status = 'tersedia' AND u.status_akun = 'aktif' "
+                + "AND (b.judul LIKE ? OR b.mata_kuliah LIKE ? OR b.nama_dosen LIKE ?) "
+                + "ORDER BY b.id_buku DESC";
+        String like = "%" + (keyword == null ? "" : keyword.trim()) + "%";
+        return jalankanPencarian(sql, like, like, like);
+    }
+
+    /** Overloading: cari buku tersedia berdasarkan keyword DAN semester (1-8). */
+    public List<Buku> cariBuku(String keyword, int semester) {
+        if (semester <= 0) {
+            return cariBuku(keyword);
+        }
+        String sql = "SELECT b.* FROM buku b JOIN user u ON b.pemilik = u.username "
+                + "WHERE b.status = 'tersedia' AND u.status_akun = 'aktif' AND b.semester = ? "
+                + "AND (b.judul LIKE ? OR b.mata_kuliah LIKE ? OR b.nama_dosen LIKE ?) "
+                + "ORDER BY b.id_buku DESC";
+        String like = "%" + (keyword == null ? "" : keyword.trim()) + "%";
+        return jalankanPencarian(sql, semester, like, like, like);
+    }
+
+    /** Mengambil seluruh listing aktif/berjalan milik mahasiswa ini. */
+    public List<Buku> daftarBukuMilikSendiri() {
+        String sql = "SELECT * FROM buku WHERE pemilik = ? AND status <> 'dihapus' "
+                + "ORDER BY id_buku DESC";
+        return jalankanPencarian(sql, username);
+    }
+
+    private List<Buku> jalankanPencarian(String sql, Object... params) {
+        List<Buku> hasil = new ArrayList<>();
+        try (Connection c = Koneksi.newConnection()) {
+
+            try (PreparedStatement ps = c.prepareStatement(sql)) {
+                for (int i = 0; i < params.length; i++) {
+                    ps.setObject(i + 1, params[i]);
+                }
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        hasil.add(Buku.petakan(c, rs));
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("[Mahasiswa.cariBuku] " + e.getMessage());
+        }
+        return hasil;
+    }
+
+    // ============================ Jual & Kelola Buku ============================
+
+    /** Mendaftarkan buku baru milik mahasiswa ini ke katalog. */
+    public boolean jualBuku(Buku buku) {
+        if (buku == null) return false;
+        String sql = "INSERT INTO buku (judul, nama_dosen, mata_kuliah, semester, kategori_mk, "
+                + "mode_penawaran, harga, tipe, status, pemilik) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'tersedia', ?)";
+        try (Connection c = Koneksi.newConnection();
+             PreparedStatement ps = c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, buku.getJudul());
+            ps.setString(2, buku.getNamaDosen());
+            ps.setString(3, buku.getMataKuliah());
+            ps.setInt(4, buku.getSemester());
+            ps.setString(5, buku.getKategoriMk());
+            ps.setString(6, buku.getModePenawaran());
+            ps.setDouble(7, buku.getHarga());
+            ps.setString(8, buku.getTipe().isEmpty() ? null : buku.getTipe());
+            ps.setString(9, username);
+            if (ps.executeUpdate() > 0) {
+                try (ResultSet keys = ps.getGeneratedKeys()) {
+                    if (keys.next()) {
+                        buku.setIdBuku(keys.getInt(1));
+                    }
+                }
+                return true;
+            }
+        } catch (SQLException e) {
+            System.err.println("[Mahasiswa.jualBuku] " + e.getMessage());
+        }
+        return false;
+    }
+
+    /** Memperbarui detail buku milik sendiri selama masih berstatus 'tersedia'. */
+    public String editBuku(Buku buku) {
+        if (buku == null || buku.getIdBuku() <= 0) return "Buku tidak valid.";
+        try (Connection c = Koneksi.newConnection()) {
+            Buku dbBuku = Buku.cariDariId(c, buku.getIdBuku());
+            if (dbBuku == null) return "Buku tidak ditemukan.";
+            if (!username.equals(dbBuku.getPemilik().getUsername())) {
+                return "Anda bukan pemilik buku ini.";
+            }
+            if (!"tersedia".equals(dbBuku.getStatus())) {
+                return "Buku berstatus '" + dbBuku.getStatus() + "' tidak dapat diubah.";
+            }
+
+            String sql = "UPDATE buku SET judul = ?, nama_dosen = ?, mata_kuliah = ?, "
+                    + "semester = ?, kategori_mk = ?, mode_penawaran = ?, harga = ?, tipe = ? "
+                    + "WHERE id_buku = ? AND pemilik = ? AND status = 'tersedia'";
+            try (PreparedStatement ps = c.prepareStatement(sql)) {
+                ps.setString(1, buku.getJudul());
+                ps.setString(2, buku.getNamaDosen());
+                ps.setString(3, buku.getMataKuliah());
+                ps.setInt(4, buku.getSemester());
+                ps.setString(5, buku.getKategoriMk());
+                ps.setString(6, buku.getModePenawaran());
+                ps.setDouble(7, buku.getHarga());
+                ps.setString(8, buku.getTipe().isEmpty() ? null : buku.getTipe());
+                ps.setInt(9, buku.getIdBuku());
+                ps.setString(10, username);
+                return ps.executeUpdate() > 0 ? "OK" : "Gagal memperbarui buku.";
+            }
+        } catch (SQLException e) {
+            return "Gagal memperbarui buku: " + e.getMessage();
+        }
+    }
+
+    /** Menarik listing buku milik sendiri ('dihapus') selama masih berstatus 'tersedia'. */
+    public String tarikBuku(int idBuku) {
+        try (Connection c = Koneksi.newConnection()) {
+            c.setAutoCommit(false);
+            try {
+                String cek = "SELECT pemilik, status FROM buku WHERE id_buku = ? FOR UPDATE";
+                try (PreparedStatement ps = c.prepareStatement(cek)) {
+                    ps.setInt(1, idBuku);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) {
+                            c.rollback();
+                            return "Buku tidak ditemukan.";
+                        }
+                        if (!username.equals(rs.getString("pemilik"))) {
+                            c.rollback();
+                            return "Anda bukan pemilik buku ini.";
+                        }
+                        if (!"tersedia".equals(rs.getString("status"))) {
+                            c.rollback();
+                            return "Buku berstatus '" + rs.getString("status") + "' tidak dapat ditarik.";
+                        }
+                    }
+                }
+
+                try (PreparedStatement upd = c.prepareStatement(
+                        "UPDATE buku SET status = 'dihapus' WHERE id_buku = ?")) {
+                    upd.setInt(1, idBuku);
+                    upd.executeUpdate();
+                }
+
+                c.commit();
+                return "OK";
+            } catch (SQLException e) {
+                c.rollback();
+                throw e;
+            } finally {
+                c.setAutoCommit(true);
+            }
+        } catch (SQLException e) {
+            return "Gagal menarik buku: " + e.getMessage();
         }
     }
 
