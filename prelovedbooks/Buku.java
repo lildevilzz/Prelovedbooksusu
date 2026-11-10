@@ -119,6 +119,19 @@ public class Buku {
                 + "Pemilik      : " + pemilik.getName() + " (" + pemilik.getNim() + " / @" + pemilik.getUsername() + ")";
     }
 
+    public boolean isBisaDibeli() {
+        return "tersedia".equals(status)
+                && ("jual".equals(modePenawaran) || "keduanya".equals(modePenawaran));
+    }
+
+    public boolean isBisaDipinjam() {
+        return "tersedia".equals(status)
+                && ("pinjam".equals(modePenawaran) || "keduanya".equals(modePenawaran));
+    }
+
+    public boolean bisaDiubahPemilik() {
+        return "tersedia".equals(status);
+    }
 
     // ---------- helper pemetaan JDBC ----------
 
