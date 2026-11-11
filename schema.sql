@@ -53,3 +53,56 @@ CREATE TABLE IF NOT EXISTS buku (
     FOREIGN KEY (pemilik) REFERENCES user(username)
 );
 
+-- ------------------------------------------------------------
+-- Tabel wishlist — permintaan terbuka (want-to-buy) oleh Pemohon.
+-- Tidak terikat id_buku katalog; dapat menerima banyak Tawaran.
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS wishlist (
+    id_wishlist INT AUTO_INCREMENT PRIMARY KEY,
+    pemohon     VARCHAR(30)  NOT NULL,
+    judul       VARCHAR(150) NOT NULL,
+    mata_kuliah VARCHAR(100) NOT NULL,
+    nama_dosen  VARCHAR(100),
+    semester    INT NOT NULL DEFAULT 0,
+    tanggal     DATE NOT NULL,
+    status      ENUM('aktif', 'menunggu_konfirmasi', 'terpenuhi', 'dihapus') NOT NULL DEFAULT 'aktif',
+    FOREIGN KEY (pemohon) REFERENCES user(username)
+);
+
+-- ------------------------------------------------------------
+-- Tabel tawaran — penawaran harga dari Penawar ke Wishlist Pemohon.
+-- id_buku opsional (boleh menawarkan buku yang sudah tayang atau langsung).
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS tawaran (
+    id_tawaran      INT AUTO_INCREMENT PRIMARY KEY,
+    id_wishlist     INT NOT NULL,
+    penawar         VARCHAR(30) NOT NULL,
+    id_buku         INT NULL,
+    harga_tawaran   DOUBLE NOT NULL,
+    catatan         VARCHAR(255),
+    tanggal_tawaran DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    status          ENUM('menunggu', 'diterima', 'ditolak') NOT NULL DEFAULT 'menunggu',
+    FOREIGN KEY (id_wishlist) REFERENCES wishlist(id_wishlist),
+    FOREIGN KEY (penawar)     REFERENCES user(username),
+    FOREIGN KEY (id_buku)     REFERENCES buku(id_buku)
+);
+
+-- ------------------------------------------------------------
+-- Tabel peminjaman — peminjaman gratis jangka pendek (maksimal 14 hari).
+-- Memerlukan persetujuan Pemilik (menunggu -> disetujui/ditolak -> selesai).
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS peminjaman (
+    id_peminjaman     INT AUTO_INCREMENT PRIMARY KEY,
+    id_buku           INT NOT NULL,
+    peminjam          VARCHAR(30) NOT NULL,
+    pemilik           VARCHAR(30) NOT NULL,
+    tgl_pinjam        DATE NOT NULL,
+    tgl_kembali       DATE NOT NULL,
+    catatan           VARCHAR(255),
+    status            ENUM('menunggu', 'disetujui', 'ditolak', 'selesai') NOT NULL DEFAULT 'menunggu',
+    tanggal_pengajuan DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_buku)  REFERENCES buku(id_buku),
+    FOREIGN KEY (peminjam) REFERENCES user(username),
+    FOREIGN KEY (pemilik)  REFERENCES user(username)
+);
+
