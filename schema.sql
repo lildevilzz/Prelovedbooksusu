@@ -106,3 +106,42 @@ CREATE TABLE IF NOT EXISTS peminjaman (
     FOREIGN KEY (pemilik)  REFERENCES user(username)
 );
 
+-- ------------------------------------------------------------
+-- Tabel transaksi — konfirmasi COD dua tahap (menunggu_konfirmasi ->
+-- selesai / dibatalkan) dengan batas konfirmasi 48 jam.
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS transaksi (
+    id_transaksi      INT AUTO_INCREMENT PRIMARY KEY,
+    id_buku           INT NULL,
+    id_tawaran        INT NULL,
+    pembeli           VARCHAR(30) NOT NULL,
+    pemilik           VARCHAR(30) NOT NULL,
+    harga             DOUBLE NOT NULL,
+    status            ENUM('menunggu_konfirmasi', 'selesai', 'dibatalkan') NOT NULL DEFAULT 'menunggu_konfirmasi',
+    tanggal_transaksi DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    batas_konfirmasi  DATETIME NOT NULL,
+    tanggal_selesai   DATETIME NULL,
+    FOREIGN KEY (id_buku)    REFERENCES buku(id_buku),
+    FOREIGN KEY (id_tawaran) REFERENCES tawaran(id_tawaran),
+    FOREIGN KEY (pembeli)    REFERENCES user(username),
+    FOREIGN KEY (pemilik)    REFERENCES user(username)
+);
+
+-- ------------------------------------------------------------
+-- Tabel laporan — pelaporan buku / user bermasalah oleh Mahasiswa
+-- untuk ditindaklanjuti Admin (menunggu -> diproses -> selesai).
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS laporan (
+    id_laporan        INT AUTO_INCREMENT PRIMARY KEY,
+    username_pelapor  VARCHAR(30) NOT NULL,
+    jenis_terlapor    ENUM('buku', 'user') NOT NULL,
+    id_buku           INT NULL,
+    username_terlapor VARCHAR(30) NULL,
+    alasan            VARCHAR(255) NOT NULL,
+    status            ENUM('menunggu', 'diproses', 'selesai') NOT NULL DEFAULT 'menunggu',
+    tindakan          VARCHAR(255),
+    tanggal_lapor     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (username_pelapor)  REFERENCES user(username),
+    FOREIGN KEY (id_buku)           REFERENCES buku(id_buku),
+    FOREIGN KEY (username_terlapor) REFERENCES user(username)
+);
