@@ -78,6 +78,8 @@ public class Tawaran {
     public static String kirimTawaran(Tawaran tawaran) {
         if (tawaran == null) return "Data tawaran tidak valid.";
         try (Connection c = Koneksi.newConnection()) {
+            Transaksi.kadaluwarsaOtomatis(c);
+
             Wishlist wl = Wishlist.cariDariId(c, tawaran.getWishlist().getIdWishlist());
             if (wl == null || !"aktif".equals(wl.getStatus())) {
                 return "Wishlist tidak aktif atau sudah tidak tersedia.";
@@ -135,6 +137,7 @@ public class Tawaran {
         List<Tawaran> daftar = new ArrayList<>();
         String sql = "SELECT * FROM tawaran WHERE id_wishlist = ? ORDER BY id_tawaran DESC";
         try (Connection c = Koneksi.newConnection()) {
+            Transaksi.kadaluwarsaOtomatis(c);
             try (PreparedStatement ps = c.prepareStatement(sql)) {
                 ps.setInt(1, idWishlist);
                 try (ResultSet rs = ps.executeQuery()) {

@@ -102,6 +102,13 @@ public class Wishlist {
         return false;
     }
 
+    /**
+     * Menerima tawaran pada wishlist: membuat Transaksi COD menunggu_konfirmasi,
+     * menandai tawaran diterima, dan menahan wishlist hingga COD dikonfirmasi Penawar.
+     */
+    public static String terimaTawaran(int idTawaran, Mahasiswa pemohon) {
+        return Transaksi.buatDariTawaran(pemohon, idTawaran);
+    }
 
     /** Menolak satu tawaran yang masih berstatus 'menunggu'. */
     public static String tolakTawaran(int idTawaran, Mahasiswa pemohon) {
@@ -144,6 +151,8 @@ public class Wishlist {
         try (Connection c = Koneksi.newConnection()) {
             c.setAutoCommit(false);
             try {
+                Transaksi.kadaluwarsaOtomatis(c);
+
                 String cekWl = "SELECT pemohon, status FROM wishlist WHERE id_wishlist = ? FOR UPDATE";
                 try (PreparedStatement ps = c.prepareStatement(cekWl)) {
                     ps.setInt(1, idWishlist);
@@ -213,6 +222,7 @@ public class Wishlist {
     private static List<Wishlist> jalankanQueryDaftar(String sql, String param) {
         List<Wishlist> daftar = new ArrayList<>();
         try (Connection c = Koneksi.newConnection()) {
+            Transaksi.kadaluwarsaOtomatis(c);
             try (PreparedStatement ps = c.prepareStatement(sql)) {
                 ps.setString(1, param);
                 try (ResultSet rs = ps.executeQuery()) {

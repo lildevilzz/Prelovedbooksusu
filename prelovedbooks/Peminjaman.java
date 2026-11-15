@@ -82,6 +82,8 @@ public class Peminjaman {
     public static String ajukan(Peminjaman p) {
         if (p == null) return "Data peminjaman tidak valid.";
         try (Connection c = Koneksi.newConnection()) {
+            Transaksi.kadaluwarsaOtomatis(c);
+
             Buku dbBuku = Buku.cariDariId(c, p.getBuku().getIdBuku());
             if (dbBuku == null || !dbBuku.isBisaDipinjam()) {
                 return "Buku tidak tersedia untuk dipinjam (cek status & mode penawaran).";
@@ -126,6 +128,8 @@ public class Peminjaman {
         try (Connection c = Koneksi.newConnection()) {
             c.setAutoCommit(false);
             try {
+                Transaksi.kadaluwarsaOtomatis(c);
+
                 int idBuku;
                 String sqlCek = "SELECT p.id_buku, p.pemilik, p.status AS status_pinjam, b.status AS status_buku, "
                         + "b.mode_penawaran FROM peminjaman p JOIN buku b ON p.id_buku = b.id_buku "
