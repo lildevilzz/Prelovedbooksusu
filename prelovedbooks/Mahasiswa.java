@@ -5,6 +5,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -133,6 +134,15 @@ public class Mahasiswa extends User {
     private List<Buku> jalankanPencarian(String sql, Object... params) {
         List<Buku> hasil = new ArrayList<>();
         try (Connection c = Koneksi.newConnection()) {
+            c.setAutoCommit(false);
+            try {
+                Transaksi.kadaluwarsaOtomatis(c);
+                c.commit();
+            } catch (SQLException ex) {
+                c.rollback();
+            } finally {
+                c.setAutoCommit(true);
+            }
 
             try (PreparedStatement ps = c.prepareStatement(sql)) {
                 for (int i = 0; i < params.length; i++) {
@@ -187,12 +197,13 @@ public class Mahasiswa extends User {
     public String editBuku(Buku buku) {
         if (buku == null || buku.getIdBuku() <= 0) return "Buku tidak valid.";
         try (Connection c = Koneksi.newConnection()) {
+            Transaksi.kadaluwarsaOtomatis(c);
             Buku dbBuku = Buku.cariDariId(c, buku.getIdBuku());
             if (dbBuku == null) return "Buku tidak ditemukan.";
             if (!username.equals(dbBuku.getPemilik().getUsername())) {
                 return "Anda bukan pemilik buku ini.";
             }
-            if (!"tersedia".equals(dbBuku.getStatus())) {
+            if (!dbBuku.bisaDiubahPemilik()) {
                 return "Buku berstatus '" + dbBuku.getStatus() + "' tidak dapat diubah.";
             }
 
@@ -222,6 +233,8 @@ public class Mahasiswa extends User {
         try (Connection c = Koneksi.newConnection()) {
             c.setAutoCommit(false);
             try {
+                Transaksi.kadaluwarsaOtomatis(c);
+
                 String cek = "SELECT pemilik, status FROM buku WHERE id_buku = ? FOR UPDATE";
                 try (PreparedStatement ps = c.prepareStatement(cek)) {
                     ps.setInt(1, idBuku);
@@ -246,6 +259,12 @@ public class Mahasiswa extends User {
                     upd.setInt(1, idBuku);
                     upd.executeUpdate();
                 }
+                Peminjaman.tolakPermintaanMenungguUntukBuku(c, idBuku);
+                try (PreparedStatement tolakTaw = c.prepareStatement(
+                        "UPDATE tawaran SET status = 'ditolak' WHERE id_buku = ? AND status = 'menunggu'")) {
+                    tolakTaw.setInt(1, idBuku);
+                    tolakTaw.executeUpdate();
+                }
 
                 c.commit();
                 return "OK";
@@ -260,4 +279,57 @@ public class Mahasiswa extends User {
         }
     }
 
+    // ============================ Wishlist, Beli & Pinjam ============================
+
+    public boolean tambahWishlist(String judul, String mataKuliah, String namaDosen, int semester) {
+        Wishlist wl = new Wishlist(this, judul, mataKuliah, namaDosen, semester,
+                LocalDate.now().toString());
+        return Wishlist.buatWishlist(wl);
+    }
+
+    public String beliBuku(Buku buku) {
+        return Transaksi.buatDariPembelianBuku(this, buku);
+    }
+
+    public String pinjamBuku(Buku buku, LocalDate tglPinjam, LocalDate tglKembali, String catatan) {
+        Peminjaman p = new Peminjaman(buku, this, tglPinjam, tglKembali, catatan);
+        return Peminjaman.ajukan(p);
+    }
+
+    // ============================ Ringkasan Home ============================
+
+    /** [buku aktif, wishlist aktif, pembelian selesai, pinjaman aktif]. */
+    public int[] ambilRingkasanHome() {
+        int[] r = new int[4];
+        String[] sql = {
+                "SELECT COUNT(*) FROM buku WHERE pemilik = ? AND status IN ('tersedia', 'dipesan', 'dipinjam')",
+                "SELECT COUNT(*) FROM wishlist WHERE pemohon = ? AND status IN ('aktif', 'menunggu_konfirmasi')",
+                "SELECT COUNT(*) FROM transaksi WHERE pembeli = ? AND status = 'selesai'",
+                "SELECT COUNT(*) FROM peminjaman WHERE peminjam = ? AND status IN ('menunggu', 'disetujui')"
+        };
+        try (Connection c = Koneksi.newConnection()) {
+            for (int i = 0; i < sql.length; i++) {
+                try (PreparedStatement ps = c.prepareStatement(sql[i])) {
+                    ps.setString(1, username);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (rs.next()) r[i] = rs.getInt(1);
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("[Mahasiswa.ambilRingkasanHome] " + e.getMessage());
+        }
+        return r;
+    }
+
+    public void tampilkanHome() {
+        int[] r = ambilRingkasanHome();
+        System.out.println("=== HOME MAHASISWA ===");
+        getDetailProfile();
+        System.out.println("----------------------");
+        System.out.println("Buku aktif ditawarkan : " + r[0]);
+        System.out.println("Wishlist aktif        : " + r[1]);
+        System.out.println("Pembelian selesai     : " + r[2]);
+        System.out.println("Pinjaman aktif        : " + r[3]);
+    }
 }
