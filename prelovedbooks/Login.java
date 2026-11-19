@@ -85,8 +85,10 @@ public class Login extends JFrame {
                     String role = rs.getString("role");
                     if ("mahasiswa".equalsIgnoreCase(role)) {
                         Mahasiswa mhs = Mahasiswa.muatDariDb(c, username);
+                        new HomeMahasiswa(mhs).setVisible(true);
                     } else {
                         Admin admin = Admin.muatDariDb(c, username);
+                        new HomeAdmin(admin).setVisible(true);
                     }
                     dispose();
                 } else {
