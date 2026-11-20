@@ -33,6 +33,8 @@ public class HomeMahasiswa extends JFrame {
     private final JLabel lblRingkasan = new JLabel();
 
     // Katalog
+    private JTextField txtCari;
+    private JComboBox<String> cmbFilterSemester;
     private DefaultTableModel modelKatalog;
     private JTable tblKatalog;
     private List<Buku> cacheKatalog = new ArrayList<>();
@@ -113,7 +115,14 @@ public class HomeMahasiswa extends JFrame {
     private JPanel buatTabKatalog() {
         JPanel panel = new JPanel(new BorderLayout(6, 6));
         JPanel atas = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        atas.add(new JLabel("Katalog Buku Kuliah Tersedia"));
+        txtCari = new JTextField(24);
+        String[] semOps = {"Semua Sem", "1", "2", "3", "4", "5", "6", "7", "8"};
+        cmbFilterSemester = new JComboBox<>(semOps);
+        JButton btnCari = new JButton("Cari");
+        atas.add(new JLabel("Kata kunci (Judul/MK/Dosen):"));
+        atas.add(txtCari);
+        atas.add(cmbFilterSemester);
+        atas.add(btnCari);
         panel.add(atas, BorderLayout.NORTH);
 
         modelKatalog = buatModel(new String[]{
@@ -123,16 +132,20 @@ public class HomeMahasiswa extends JFrame {
         panel.add(new JScrollPane(tblKatalog), BorderLayout.CENTER);
 
         JPanel bawah = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JButton btnDetail = new JButton("Lihat Detail");
         JButton btnBeli = new JButton("Beli (COD)");
         JButton btnPinjam = new JButton("Ajukan Pinjam");
         JButton btnLaporBuku = new JButton("Lapor Buku");
         JButton btnLaporUser = new JButton("Lapor Mahasiswa");
+        bawah.add(btnDetail);
         bawah.add(btnBeli);
         bawah.add(btnPinjam);
         bawah.add(btnLaporBuku);
         bawah.add(btnLaporUser);
         panel.add(bawah, BorderLayout.SOUTH);
 
+        btnCari.addActionListener(e -> muatKatalog());
+        btnDetail.addActionListener(e -> aksiLihatDetail());
         btnBeli.addActionListener(e -> aksiBeliBuku());
         btnPinjam.addActionListener(e -> aksiPinjamBuku());
         btnLaporBuku.addActionListener(e -> aksiLaporBuku());
@@ -141,7 +154,9 @@ public class HomeMahasiswa extends JFrame {
     }
 
     private void muatKatalog() {
-        cacheKatalog = mhs.cariBuku("");
+        String kw = txtCari == null ? "" : txtCari.getText();
+        int idx = cmbFilterSemester == null ? 0 : cmbFilterSemester.getSelectedIndex();
+        cacheKatalog = idx == 0 ? mhs.cariBuku(kw) : mhs.cariBuku(kw, idx);
         modelKatalog.setRowCount(0);
         for (Buku b : cacheKatalog) {
             modelKatalog.addRow(new Object[]{
@@ -163,6 +178,13 @@ public class HomeMahasiswa extends JFrame {
         return cacheKatalog.get(row);
     }
 
+    private void aksiLihatDetail() {
+        Buku b = pilihBukuKatalog();
+        if (b != null) {
+            JOptionPane.showMessageDialog(this, b.getRingkasanDetail(),
+                    "Detail Buku", JOptionPane.INFORMATION_MESSAGE);
+        }
+    }
 
     private void aksiBeliBuku() {
         Buku b = pilihBukuKatalog();
