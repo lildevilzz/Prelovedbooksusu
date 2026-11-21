@@ -28,10 +28,11 @@ public class HomeAdmin extends JFrame {
 
     private final Admin admin;
 
-    private DefaultTableModel modelLaporan, modelUser;
-    private JTable tblLaporan, tblUser;
+    private DefaultTableModel modelLaporan, modelUser, modelBuku;
+    private JTable tblLaporan, tblUser, tblBuku;
     private List<Laporan> cacheLaporan = new ArrayList<>();
     private List<Mahasiswa> cacheUser = new ArrayList<>();
+    private List<Buku> cacheBuku = new ArrayList<>();
 
     public HomeAdmin(Admin admin) {
         this.admin = admin;
@@ -61,6 +62,7 @@ public class HomeAdmin extends JFrame {
         JTabbedPane tabs = new JTabbedPane();
         tabs.addTab("Kelola Laporan", buatTabLaporan());
         tabs.addTab("Kelola Pengguna", buatTabPengguna());
+        tabs.addTab("Kelola Buku", buatTabBuku());
         tabs.addTab("Profil Admin", buatTabProfil());
         add(tabs, BorderLayout.CENTER);
 
@@ -101,6 +103,19 @@ public class HomeAdmin extends JFrame {
         return panel;
     }
 
+    private JPanel buatTabBuku() {
+        JPanel panel = new JPanel(new BorderLayout(6, 6));
+        modelBuku = buatModel(new String[]{"ID", "Judul", "Matkul", "Mode", "Harga", "Pemilik", "Status"});
+        tblBuku = buatTabel(modelBuku);
+        panel.add(new JScrollPane(tblBuku), BorderLayout.CENTER);
+
+        JButton btnHapus = new JButton("Hapus Buku (Soft-Delete)");
+        btnHapus.addActionListener(e -> aksiHapusBuku());
+        JPanel bawah = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        bawah.add(btnHapus);
+        panel.add(bawah, BorderLayout.SOUTH);
+        return panel;
+    }
 
     private JPanel buatTabProfil() {
         JPanel panel = new JPanel(new BorderLayout());
@@ -164,6 +179,22 @@ public class HomeAdmin extends JFrame {
         muatSemuaData();
     }
 
+    private void aksiHapusBuku() {
+        int row = tblBuku.getSelectedRow();
+        if (row < 0 || row >= cacheBuku.size()) {
+            pesan("Pilih buku terlebih dahulu.");
+            return;
+        }
+        Buku target = cacheBuku.get(row);
+        int konf = JOptionPane.showConfirmDialog(this,
+                "Soft-delete buku #" + target.getIdBuku() + " (" + target.getJudul() + ")?",
+                "Konfirmasi Hapus Buku", JOptionPane.YES_NO_OPTION);
+        if (konf != JOptionPane.YES_OPTION) return;
+
+        String res = admin.hapusBuku(target.getIdBuku());
+        pesan("OK".equals(res) ? "Buku ditandai 'dihapus'." : res);
+        muatSemuaData();
+    }
 
     private void muatSemuaData() {
         cacheLaporan = Laporan.daftarSemuaLaporan();
@@ -187,6 +218,14 @@ public class HomeAdmin extends JFrame {
             });
         }
 
+        cacheBuku = admin.daftarSemuaBuku();
+        modelBuku.setRowCount(0);
+        for (Buku b : cacheBuku) {
+            modelBuku.addRow(new Object[]{
+                b.getIdBuku(), b.getJudul(), b.getMataKuliah(), b.getModePenawaran(),
+                String.format("Rp%,.0f", b.getHarga()), b.getPemilik().getUsername(), b.getStatus()
+            });
+        }
     }
 
     private DefaultTableModel buatModel(String[] kolom) {
