@@ -34,7 +34,7 @@ VALUES ('admin01', 'Admin Utama', '081200000000', 'admin@usu.ac.id', 'admin123',
 
 -- ------------------------------------------------------------
 -- Tabel buku — listing buku mata kuliah milik Mahasiswa (pemilik).
--- Mendukung semua mata kuliah USU (tag opsional: umum/mkwk/mkwu),
+-- Mendukung semua mata kuliah USU (tag opsional: mkwk/mkwu),
 -- semester INT (1-8, atau 0 = umum), mode (jual/pinjam/keduanya),
 -- serta siklus status multi-tahap + soft-delete ('dihapus').
 -- ------------------------------------------------------------
@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS buku (
     nama_dosen      VARCHAR(100) NOT NULL,
     mata_kuliah     VARCHAR(100) NOT NULL,
     semester        INT NOT NULL DEFAULT 0,
-    kategori_mk     ENUM('umum', 'mkwk', 'mkwu') NOT NULL DEFAULT 'umum',
+    kategori_mk     ENUM('mkwk', 'mkwu') NOT NULL DEFAULT 'mkwk',
     mode_penawaran  ENUM('jual', 'pinjam', 'keduanya') NOT NULL DEFAULT 'jual',
     harga           DOUBLE NOT NULL DEFAULT 0,
     tipe            VARCHAR(50),
