@@ -69,12 +69,12 @@ public class Main {
             System.out.println("Terjaga oleh Buku: " + e.getMessage());
         }
         try {
-            new Wishlist(null, "Algoritma", "SDA", "-", 3, "2026-11-16");
+            new Wishlist(null, "Algoritma", "SDA", "-", 3, "2026-11-25");
         } catch (IllegalArgumentException e) {
             System.out.println("Terjaga oleh Wishlist: " + e.getMessage());
         }
         try {
-            new Laporan(pemilik, "buku", buku, null, "Tes", "2026-11-16");
+            new Laporan(pemilik, "buku", buku, null, "Tes", "2026-11-25");
         } catch (IllegalArgumentException e) {
             System.out.println("Terjaga oleh Laporan: " + e.getMessage());
         }

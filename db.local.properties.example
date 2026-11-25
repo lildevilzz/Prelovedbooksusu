@@ -1,0 +1,12 @@
+# Copy this file to db.local.properties for local database settings.
+# db.local.properties is gitignored so local credentials stay out of Git.
+
+# Local MariaDB 11.x / 10.x (uses mariadb-java-client in lib/)
+db.url=jdbc:mariadb://localhost:3306/prelovedbooks
+db.user=preloved_dev
+db.password=preloved123
+
+# Alternative for MySQL / XAMPP default (uses mysql-connector-j in lib/):
+# db.url=jdbc:mysql://localhost:3306/prelovedbooks
+# db.user=root
+# db.password=
