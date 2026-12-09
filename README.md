@@ -1,117 +1,195 @@
-# Preloved Books USU
+Preloved Books USU
 
-Aplikasi desktop Java Swing + MySQL/MariaDB untuk jual-beli, peminjaman jangka pendek, permintaan buku (*wishlist*), dan moderasi buku bekas mata kuliah di lingkungan Universitas Sumatera Utara (USU), dibangun untuk **Tugas Besar Pemrograman Berorientasi Objek Lanjutan (PBOL) — Kelompok 7**.
+Aplikasi desktop berbasis Java Swing + MySQL/MariaDB untuk jual-beli, peminjaman jangka pendek, permintaan buku (wishlist), dan moderasi buku bekas mata kuliah di lingkungan Universitas Sumatera Utara (USU).
 
-## Aturan Domain Utama
+Proyek ini dikembangkan untuk Tugas Besar Pemrograman Berorientasi Objek Lanjutan (PBOL) — Kelompok 7.
 
-- **Cakupan Mata Kuliah USU**: Mendukung seluruh mata kuliah USU (`mata_kuliah`), dengan tag opsional `kategori_mk` (`umum`, `mkwk`, `mkwu`) dan `int semester` (`1–8`, atau `0` untuk umum).
-- **Mode Penawaran & Siklus Status Buku**: Setiap `Buku` dimiliki oleh `Pemilik` (`Mahasiswa`), dapat ditawarkan dalam mode `jual`, `pinjam`, atau `keduanya`, dan bergerak melalui status `tersedia`, `dipesan`, `dipinjam`, `terjual`, dan `dihapus`. `Pemilik` dapat mengubah atau menarik listing (`tarikBuku`) selama berstatus `tersedia`.
-- **Peminjaman (`Peminjaman`)**: Peminjaman gratis jangka pendek (`1–14` hari) yang memerlukan persetujuan `Pemilik` (`menunggu` → `disetujui` / `ditolak` → `selesai`). Menyetujui pinjaman mengunci status buku menjadi `dipinjam` dan otomatis menolak antrean pengajuan lain; pengembalian mengembalikan status buku ke `tersedia`.
-- **Wishlist & Penawaran (`Tawaran`)**: `Pemohon` membuat permintaan `Wishlist` terbuka; `Mahasiswa` lain (`Penawar`) dapat mengirim `Tawaran` harga (opsional disertai `Buku` dari katalog). `Wishlist` tidak dapat dihapus selama masih ada tawaran berstatus `menunggu` atau `diterima`.
-- **Pembelian (`Transaksi`)**: Membeli buku atau menerima `Tawaran` membuat transaksi berstatus `menunggu_konfirmasi` dengan batas waktu 48 jam (`batas_konfirmasi`, dicek otomatis secara *lazy* saat memuat katalog/transaksi) dan mengunci `Buku` terkait sebagai `dipesan`. Pembeli maupun penjual dapat membatalkan selama masih menunggu; hanya penjual (`Pemilik` / `Penawar`) yang mengonfirmasi COD selesai (`selesai` / `terjual`).
-- **Moderasi (`Laporan`)**: Mahasiswa dapat melaporkan buku atau akun bermasalah (`menunggu` → `diproses` → `selesai` dengan `tindakan` wajib, tanpa duplikat laporan aktif dari pelapor dan target yang sama). Tindakan Admin memakai *soft-delete* (`nonaktif` / `dihapus`).
-- **Autentikasi & Batasan Akademik**: Pendaftaran publik pada `Register` hanya untuk `Mahasiswa` (validasi `nim` numerik unik dan format email memuat `@`). Akun `Admin` hanya dibuat lewat *seed* SQL pada `schema.sql`. Password disimpan dalam bentuk *plaintext* demi kesederhanaan prototype lokal tugas besar.
+Fitur Aplikasi
 
-## Struktur Proyek
+1. Autentikasi & Manajemen Akun
 
-```text
-.
-├── README.md
-├── .gitignore
-├── schema.sql
-├── setup-local-user.sql
-├── db.local.properties.example
-├── Java_PrelovedBooks_USU.iml
+Registrasi Mahasiswa (Register.java): Pendaftaran akun khusus Mahasiswa melalui GUI dengan validasi NIM dan format email (@).
+
+Login Multi-Peran (Login.java): Titik masuk aplikasi GUI yang mengarahkan pengguna ke dashboard sesuai peran (Mahasiswa atau Admin). Akun Admin disiapkan melalui seed SQL. (Catatan: password masih disimpan dalam bentuk plaintext untuk kebutuhan prototipe lokal).
+
+Profil Mahasiswa (Mahasiswa.java): Pengelolaan data profil termasuk pembaruan NIM (updateNim) dan pengecekan status keaktifan akun (aktif / nonaktif).
+
+2. Katalog, Penawaran & Pencarian Buku (Buku.java, Mahasiswa.java, HomeMahasiswa.java)
+
+Cakupan Mata Kuliah USU: Setiap buku wajib mencantumkan mata_kuliah, kategori_mk (umum, mkwk, mkwu), dan semester (1–8, atau 0 untuk umum/lintas semester).
+
+Mode Penawaran Fleksibel: Pemilik buku dapat memilih mode jual, pinjam, atau keduanya.
+
+Manajemen Listing Buku: Mahasiswa dapat menambah buku (jualBuku), mengubah detail (editBuku), melihat daftar buku milik sendiri (daftarBukuMilikSendiri), dan menarik buku dari katalog (tarikBuku menggunakan soft delete ke status dihapus).
+
+Pencarian Buku: Mendukung pencarian berdasarkan kata kunci saja maupun kombinasi kata kunci dan semester.
+
+Siklus Status Buku: tersedia → dipesan → dipinjam / terjual → dihapus.
+
+3. Peminjaman Jangka Pendek (Peminjaman.java)
+
+Gratis Maksimal 14 Hari: Mahasiswa dapat meminjam buku berstatus pinjam atau keduanya secara gratis dengan batas durasi 1–14 hari (MAKS_DURASI_HARI = 14).
+
+Persetujuan Pemilik: Pengajuan peminjaman mengikuti alur status menunggu → disetujui / ditolak → selesai.
+
+4. Wishlist & Penawaran Harga/Buku (Wishlist.java, Tawaran.java)
+
+Permintaan Terbuka (Wishlist): Pemohon dapat membuat permintaan buku yang sedang dicari.
+
+Pengajuan Penawaran (Tawaran): Penawar dapat mengajukan buku atau penawaran terhadap wishlist yang tersedia, yang kemudian dapat diterima untuk diproses menjadi transaksi.
+
+5. Transaksi Pembelian COD Dua Tahap (Transaksi.java)
+
+Pembelian Langsung & via Tawaran: Mendukung transaksi langsung dari katalog Buku maupun dari penerimaan Tawaran.
+
+Batas Konfirmasi 48 Jam: Transaksi masuk ke status menunggu_konfirmasi dengan batas waktu 48 jam (BATAS_KONFIRMASI_JAM = 48), dan status buku otomatis berubah menjadi dipesan.
+
+Konfirmasi Dua Pihak: Jika pembeli dan pemilik sama-sama mengonfirmasi COD selesai, status transaksi menjadi selesai dan buku berubah menjadi terjual (atau dibatalkan jika batal).
+
+6. Moderasi & Dashboard Admin (Admin.java, Laporan.java, HomeAdmin.java)
+
+Pelaporan Masalah (Laporan): Pengguna dapat melaporkan buku atau pengguna lain dengan alur status menunggu → diproses → selesai.
+
+Tindakan Moderasi: Admin dapat meninjau laporan, menonaktifkan akun bermasalah (nonaktif), serta melakukan soft delete pada listing buku (dihapus).
+
+7. Demo Konsol Model Domain (Main.java)
+
+Menyediakan titik masuk berbasis konsol untuk menguji model domain (User, Mahasiswa, Admin, Buku, Peminjaman, Transaksi) dan demonstrasi polimorfisme tanpa memerlukan koneksi database.
+
+Penerapan Konsep OOP & Pemetaan Fitur
+
+Seluruh arsitektur inti berada di dalam package prelovedbooks/ dengan pemetaan penerapan konsep OOP sebagai berikut:
+
+Konsep OOP
+
+Implementasi di Kode
+
+Diterapkan pada Fitur / File
+
+Abstraction
+
+Kelas abstrak public abstract class User dengan dua abstract method: getDetailProfile() dan getRingkasanProfile().
+
+Manajemen Pengguna & Profil (User.java) — memaksa setiap turunan peran memiliki representasi profilnya sendiri.
+
+Inheritance
+
+Mahasiswa extends User (menambah atribut nim dan konstanta ROLE = "mahasiswa") dan Admin extends User (menambah kapabilitas moderasi). Komponen GUI juga mewarisi kelas Swing (JFrame, JPanel).
+
+Sistem Multi-Peran & GUI (Mahasiswa.java, Admin.java, Login.java, Register.java, HomeMahasiswa.java, HomeAdmin.java, UiComponents.java).
+
+Encapsulation
+
+Atribut protected pada User dan atribut terenkapsulasi pada model domain dengan akses getter/setter serta validasi konstanta (KATEGORI_VALID, MODE_VALID, STATUS_VALID, MAKS_DURASI_HARI = 14, BATAS_KONFIRMASI_JAM = 48).
+
+Profil, Katalog Buku, Peminjaman & Transaksi (User.java, Buku.java, Peminjaman.java, Transaksi.java) — menjaga integritas aturan bisnis (misalnya batas pinjam 14 hari & COD 48 jam).
+
+Polymorphism (Overriding)
+
+Mahasiswa dan Admin meng-override getDetailProfile() dan getRingkasanProfile(). Pada Main.java, objek Mahasiswa dan Admin disimpan ke dalam referensi bertipe User (List<User>) dan dipanggil secara polimorfik.
+
+Tampilan Profil & Demo Konsol (Mahasiswa.java, Admin.java, Main.java).
+
+Overloading (Constructor & Method)
+
+Constructor Overloading di User.java (konstruktor 4 parameter dengan statusAkun = "aktif" default, dan konstruktor 5 parameter dengan normalisasi status). Method Overloading di Mahasiswa.java: cariBuku(String keyword) dan cariBuku(String keyword, int semester).
+
+Inisialisasi Akun & Fitur Pencarian Buku (User.java, Mahasiswa.java).
+
+Composition / Aggregation
+
+Objek domain saling terhubung sebagai referensi objek: Buku memiliki Mahasiswa pemilik; Peminjaman menghubungkan Buku, Mahasiswa peminjam, dan Mahasiswa pemilik; Transaksi menghubungkan Buku/Tawaran, Mahasiswa pembeli, dan Mahasiswa pemilik.
+
+Listing Buku, Peminjaman & Transaksi COD (Buku.java, Peminjaman.java, Transaksi.java, Tawaran.java, Wishlist.java, Laporan.java).
+
+Struktur Proyek
+
+Prelovedbooksusu/
 ├── lib/
 │   ├── mariadb-java-client-3.5.2.jar
 │   └── mysql-connector-j-8.2.0.jar
-└── prelovedbooks/                  # Package Java: prelovedbooks
-    ├── User.java                   # Class abstract induk (abstraksi & status akun)
-    ├── Mahasiswa.java              # Aktor mahasiswa (overloading cariBuku, jual/edit/tarik, beli, pinjam, wishlist)
-    ├── Admin.java                  # Aktor moderator (proses/selesaikan laporan, soft-delete user & buku)
-    ├── Buku.java                   # Model listing buku & pemetaan JDBC
-    ├── Wishlist.java               # Model permintaan wishlist terbuka & tanggapan tawaran
-    ├── Tawaran.java                # Model penawaran harga/buku dari Penawar ke Wishlist
-    ├── Peminjaman.java             # Alur peminjaman gratis maksimal 14 hari
-    ├── Transaksi.java              # Transaksi COD dua tahap & kadaluwarsa otomatis 48 jam
-    ├── Laporan.java                # Model pelaporan moderasi & kueri JDBC
-    ├── Koneksi.java                # Konfigurasi koneksi JDBC (env var / db.local.properties / default)
-    ├── UiTheme.java                # Token desain, palet warna, tipografi, dan ikon vektor Swing
-    ├── UiComponents.java           # Pustaka komponen UI Swing (tabel, tombol, kartu, banner, dialog)
-    ├── Login.java                  # GUI Login (titik masuk aplikasi GUI)
-    ├── Register.java               # GUI Pendaftaran khusus Mahasiswa
-    ├── HomeMahasiswa.java          # Dashboard GUI Swing Mahasiswa
-    ├── HomeAdmin.java              # Dashboard GUI Swing Admin
-    └── Main.java                   # Demo konsol model domain (tanpa database)
-```
+├── prelovedbooks/
+│   ├── Admin.java            # Subclass User untuk moderator
+│   ├── Buku.java             # Model listing buku & validasi status/kategori
+│   ├── HomeAdmin.java        # Dashboard GUI Swing Admin
+│   ├── HomeMahasiswa.java    # Dashboard GUI Swing Mahasiswa
+│   ├── Koneksi.java          # Konfigurasi koneksi JDBC MySQL/MariaDB
+│   ├── Laporan.java          # Model laporan moderasi & kueri JDBC
+│   ├── Login.java            # GUI Login (entry point aplikasi GUI)
+│   ├── Mahasiswa.java        # Subclass User untuk mahasiswa
+│   ├── Main.java             # Demo konsol model domain & polimorfisme
+│   ├── Peminjaman.java       # Model peminjaman gratis (maks. 14 hari)
+│   ├── Register.java         # GUI Pendaftaran khusus Mahasiswa
+│   ├── Tawaran.java          # Model penawaran terhadap Wishlist
+│   ├── Transaksi.java        # Model transaksi COD (batas konfirmasi 48 jam)
+│   ├── UiComponents.java     # Komponen UI Swing kustom
+│   ├── UiTheme.java          # Palet warna, tipografi, dan ikon vektor
+│   ├── User.java             # Abstract superclass pengguna
+│   └── Wishlist.java         # Model permintaan wishlist terbuka
+├── db.local.properties.example
+├── Java_PrelovedBooks_USU.iml
+├── README.md
+├── schema.sql
+└── setup-local-user.sql
 
-## Panduan Instalasi & Menjalankan
 
-### Prasyarat
+Prasyarat & Instalasi Database
 
-- **Java Development Kit (JDK)** versi 8 atau lebih baru (`javac` dan `java` tersedia di `PATH`)
-- **MySQL** atau **MariaDB** aktif di `localhost:3306` *(wajib untuk aplikasi GUI; tidak diperlukan untuk demo konsol `Main`)*
-- Driver JDBC sudah tersedia di folder `lib/`:
-  - `lib/mariadb-java-client-3.5.2.jar` (untuk MariaDB)
-  - `lib/mysql-connector-j-8.2.0.jar` (untuk MySQL / XAMPP)
+Prasyarat
 
-### 1. Pengaturan Database
+Java Development Kit (JDK) (disarankan JDK 17 atau lebih baru)
 
-1. Jalankan layanan MySQL atau MariaDB lokal Anda.
-2. Import [schema.sql](schema.sql) untuk membuat database `prelovedbooks`, seluruh tabel, serta akun awal Admin:
-   ```bash
-   mysql -u root -p < schema.sql
-   ```
-   > **Catatan:** Jika Anda sudah memiliki database `prelovedbooks` versi lama, jalankan `DROP DATABASE IF EXISTS prelovedbooks;` di MySQL/MariaDB terlebih dahulu sebelum mengimport ulang `schema.sql`.
-3. **(Opsional — disarankan untuk MariaDB lokal)** Jika ingin memakai akun database lokal selain `root`, jalankan [setup-local-user.sql](setup-local-user.sql) untuk membuat user `preloved_dev` (`preloved123`), lalu salin [db.local.properties.example](db.local.properties.example) menjadi `db.local.properties` (sudah masuk `.gitignore` agar kredensial lokal tidak ikut ter-commit).
+MySQL atau MariaDB
 
-   Urutan prioritas konfigurasi pada [Koneksi.java](prelovedbooks/Koneksi.java):
-   1. *Environment variables*: `PRELOVED_DB_URL` / `DB_URL`, `PRELOVED_DB_USER` / `DB_USER`, `PRELOVED_DB_PASSWORD` / `DB_PASSWORD`
-   2. File lokal `db.local.properties` (di direktori proyek atau parent directory)
-   3. Nilai bawaan: `jdbc:mysql://localhost:3306/prelovedbooks`, user `root`, password kosong (`""`)
+Driver JDBC yang sudah tersedia di folder lib/ (mariadb-java-client-3.5.2.jar / mysql-connector-j-8.2.0.jar)
 
-### 2. Pengaturan IDE
+Langkah Setup Database
 
-- **IntelliJ IDEA**: Buka folder proyek yang memuat [Java_PrelovedBooks_USU.iml](Java_PrelovedBooks_USU.iml). Kedua driver JDBC di folder `lib/` sudah terdaftar otomatis sebagai *module library*.
-- **NetBeans**: Jika membuka sebagai proyek baru, klik kanan **Libraries → Add JAR/Folder**, lalu pilih JAR yang sesuai di folder `lib/`.
+Jalankan layanan MySQL/MariaDB lokal Anda.
 
-### 3. Kompilasi dan Menjalankan Aplikasi
+Impor skema database menggunakan schema.sql dan konfigurasi pengguna lokal dari setup-local-user.sql.
 
-#### Opsi A: Demo Konsol Model Domain (Tanpa Database)
+Salin file db.local.properties.example menjadi db.local.properties, lalu sesuaikan kredensial koneksi database (url, user, password), atau atur melalui environment variables sesuai konfigurasi di Koneksi.java.
 
-Mengompilasi seluruh class dan menjalankan `prelovedbooks.Main` untuk menguji polimorfisme OOP, validasi batas pinjam 14 hari, perubahan status `Laporan`, dan penjagaan constructor tanpa database:
+Cara Menjalankan Aplikasi
 
-- **Windows (PowerShell)**:
-  ```powershell
-  mkdir out -Force | Out-Null
-  javac -encoding UTF-8 -d out prelovedbooks\*.java
-  java -cp out prelovedbooks.Main
-  ```
-- **Linux / macOS / Git Bash**:
-  ```bash
-  mkdir -p out
-  javac -encoding UTF-8 -d out prelovedbooks/*.java
-  java -cp out prelovedbooks.Main
-  ```
+1. Kompilasi Proyek
 
-#### Opsi B: Aplikasi GUI Swing Lengkap (Dengan MySQL / MariaDB)
+Jalankan perintah berikut dari direktori root proyek:
 
-Pastikan database aktif, [schema.sql](schema.sql) sudah diimport, dan `db.local.properties` sudah disesuaikan bila perlu, lalu sertakan driver JDBC dari `lib/` pada *classpath*:
+Linux / macOS:
 
-- **Windows (PowerShell)**:
-  ```powershell
-  mkdir out -Force | Out-Null
-  javac -encoding UTF-8 -d out prelovedbooks\*.java
-  java -cp "out;lib\*" prelovedbooks.Login
-  ```
-- **Linux / macOS / Git Bash**:
-  ```bash
-  mkdir -p out
-  javac -encoding UTF-8 -d out prelovedbooks/*.java
-  java -cp "out:lib/*" prelovedbooks.Login
-  ```
+mkdir -p out
+javac -cp "lib/*:." -d out prelovedbooks/*.java
 
-### Akun Bawaan (Seed)
 
-- **Admin (otomatis dibuat oleh `schema.sql`)**: username `admin01`, password `admin123`
-- **Mahasiswa**: klik tombol **Daftar Mahasiswa** pada halaman Login untuk mendaftarkan akun baru.
+Windows (PowerShell / CMD):
+
+mkdir out
+javac -cp "lib/*;." -d out prelovedbooks\*.java
+
+
+2. Menjalankan Aplikasi GUI (Utama)
+
+Linux / macOS:
+
+java -cp "out:lib/*" prelovedbooks.Login
+
+
+Windows:
+
+java -cp "out;lib/*" prelovedbooks.Login
+
+
+3. Menjalankan Demo Konsol OOP (Tanpa Database)
+
+Untuk melihat demonstrasi polimorfisme dan pengujian objek domain tanpa koneksi database:
+
+Linux / macOS:
+
+java -cp "out:lib/*" prelovedbooks.Main
+
+
+Windows:
+
+java -cp "out;lib/*" prelovedbooks.Main
